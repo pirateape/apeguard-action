@@ -20,6 +20,7 @@ while [ $# -gt 0 ]; do [ "$1" = --output-dir ] && out="$2"; shift; done
 fix='Check git history: `git log --all -p -S \"made-up-secret\"`'
 echo "{\"scorecard\":{\"overall_score\":1200},\"findings\":[{\"remediation\":\"$fix\"}]}" > "$out/apeguard-report.json"
 echo "$fix" > "$out/technical-report.md"
+echo '{"runs":[{"results":[{"ruleId":"a","region":null}]}]}' > "$out/apeguard-report.sarif"
 echo '{"snippet":"made-up-secret"}' > "$out/found_findings.jsonl"
 exit "$STUB_EXIT"
 SH
@@ -55,6 +56,8 @@ check has "$out" "findings_count=1"
 run "reports don't hold secrets" "gitleaks" 0 secrets never
 check lacks "$(cat "$dir"/reports/*)" "made-up-secret"
 check python3 -m json.tool "$dir/reports/apeguard-report.json" /dev/null
+check has "$(cat "$dir/reports/apeguard-report.sarif")" '"ruleId": "a"'
+check lacks "$(cat "$dir/reports/apeguard-report.sarif")" "null"
 
 run "fail-on fails the action, after the outputs" "gitleaks" 1 secrets high
 check [ "$code" -eq 1 ]

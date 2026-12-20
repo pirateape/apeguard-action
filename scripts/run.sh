@@ -94,9 +94,9 @@ fi
 
 # The reports become a workflow artifact, which others can download. ApeGuard
 # 1.0.0 and older write secrets to the findings log, and the start of each one to
-# the reports.
+# the reports. GitHub also rejects their SARIF.
 rm -f "${OUTPUT_DIR}/found_findings.jsonl"
-python3 "$(dirname "$0")/remove_secrets.py" "$OUTPUT_DIR"
+python3 "$(dirname "$0")/clean_reports.py" "$OUTPUT_DIR"
 
 # Extract structured outputs from the JSON report
 OVERALL_SCORE=$(python3 -c "import json,sys; print((json.load(open(sys.argv[1])).get('scorecard') or {}).get('overall_score', 'not scored'))" "$JSON_REPORT")
