@@ -35,6 +35,7 @@ jobs:
           layers: secrets,sast,sca
           format: sarif
           upload-sarif: false
+          artifact-name: apeguard-self-${{ matrix.os }}
 
       - name: Verify outputs
         shell: bash
@@ -47,6 +48,58 @@ jobs:
             exit 1
           fi
           echo "✅ All outputs present"
+
+  test-secrets:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+      fail-fast: false
+
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Write a made-up secret
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/leak"
+          printf 'const token = "%s-%s-%s-%s";\n' xoxb 314159265358 271828182845 \
+            a7Bq2Zk9Xw4Lm8Pd3Rv6Ty1N > "$RUNNER_TEMP/leak/app.ts"
+
+      - name: Scan it
+        id: scan
+        continue-on-error: true
+        uses: ./
+        with:
+          scan-path: ${{ runner.temp }}/leak
+          layers: secrets
+          format: sarif
+          upload-sarif: false
+          fail-on: high
+          artifact-name: apeguard-secrets-${{ matrix.os }}
+
+      - name: The scan finds the secret, fails, and doesn't show it
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.scan.outcome }}
+          COUNT: ${{ steps.scan.outputs.findings-count }}
+        run: |
+          [ "$OUTCOME" = failure ] || { echo "❌ fail-on did not fail the action"; exit 1; }
+          [ "$COUNT" = 1 ] || { echo "❌ expected 1 finding, got '$COUNT'"; exit 1; }
+          if grep -rE "xoxb|a7Bq2" "$RUNNER_TEMP/apeguard-reports"; then
+            echo "❌ the reports contain the secret"; exit 1
+          fi
+          echo "✅ Found, failed and not shown"
+
+  test-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Test the scripts with stand-in tools
+        run: tests/run.sh
 
   lint-action:
     runs-on: ubuntu-latest
@@ -69,7 +122,7 @@ jobs:
         shell: bash
         run: |
           if command -v shellcheck &>/dev/null; then
-            shellcheck scripts/*.sh
+            shellcheck scripts/*.sh tests/*.sh
           else
             bash -n scripts/*.sh
             echo "✅ Scripts parse OK"
