@@ -33,6 +33,10 @@ inputs:
     description: 'Fail workflow on findings at this severity or above (never, high, critical)'
     required: false
     default: 'never'
+  artifact-name:
+    description: 'Name of the workflow artifact with the reports. Must be unique when a workflow uses this action more than once'
+    required: false
+    default: 'apeguard-report'
 
 outputs:
   overall-score:
@@ -56,6 +60,13 @@ runs:
         INSTALL_DIR: ${{ runner.temp }}/apeguard
       run: ${{ github.action_path }}/scripts/install.sh
 
+    - name: Install Gitleaks
+      if: contains(inputs.layers, 'secrets')
+      shell: bash
+      env:
+        INSTALL_DIR: ${{ runner.temp }}/apeguard
+      run: ${{ github.action_path }}/scripts/install-gitleaks.sh
+
     - name: Create output directory
       shell: bash
       run: mkdir -p "${{ runner.temp }}/apeguard-reports"
@@ -74,14 +85,15 @@ runs:
       run: ${{ github.action_path }}/scripts/run.sh
 
     - name: Upload SARIF to GitHub Security tab
-      if: inputs.upload-sarif == 'true' && inputs.format == 'sarif'
+      if: ${{ !cancelled() && steps.run-scan.outputs.report_path && inputs.upload-sarif == 'true' && inputs.format == 'sarif' }}
       uses: github/codeql-action/upload-sarif@fee9466b8957867761f2d78f922ab084e3e2dd17 # v3
       with:
-        sarif_file: ${{ steps.run-scan.outputs.report-path }}
+        sarif_file: ${{ steps.run-scan.outputs.report_path }}
         category: apeguard
 
     - name: Upload report as workflow artifact
+      if: ${{ !cancelled() && steps.run-scan.outputs.report_path }}
       uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
       with:
-        name: apeguard-report
+        name: ${{ inputs.artifact-name }}
         path: ${{ runner.temp }}/apeguard-reports/

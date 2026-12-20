@@ -91,11 +91,24 @@ jobs:
     fail-on: high
 ```
 
+## When a layer can't run
+
+| Layer | Needs | Installed by this action |
+|-------|-------|--------------------------|
+| `secrets` | Gitleaks | Yes, a fixed version with a verified checksum. The action fails if it can't be installed |
+| `sast` | Semgrep | No |
+| `sca`, `container` | Trivy | No |
+| `dast` | Nuclei | No |
+
+Install the other tools in an earlier step. A layer without its tool isn't checked: the action shows a warning and gives no score, and it fails when `fail-on` is set.
+
+Reports never contain the secrets that were found, only their kind, file and line.
+
 ## Outputs
 
 | Output | Description |
 |--------|-------------|
-| `overall-score` | Overall UZTF score (0–800) |
+| `overall-score` | Overall UZTF score, or `not scored` when a requested layer didn't run |
 | `findings-count` | Total number of findings |
 | `report-path` | Path to generated report file |
 
