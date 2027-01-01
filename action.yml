@@ -1,7 +1,7 @@
 # ApeGuard GitHub Action
 # Reference: https://github.com/pirateape/ape-guard
 name: 'ApeGuard Security Scan'
-description: 'Layered security scanning with Zero Trust scoring — Gitleaks, Semgrep, Trivy, Nuclei. Maps every finding to the 12-pillar Unified Zero Trust Framework (UZTF).'
+description: 'Layered security scanning with Zero Trust scoring — Betterleaks, Semgrep, Trivy, Nuclei. Maps every finding to the 12-pillar Unified Zero Trust Framework (UZTF).'
 author: 'pirateape'
 
 branding:
@@ -60,12 +60,13 @@ runs:
         INSTALL_DIR: ${{ runner.temp }}/apeguard
       run: ${{ github.action_path }}/scripts/install.sh
 
-    - name: Install Gitleaks
+    - name: Install Betterleaks (or Gitleaks for an older ApeGuard)
       if: contains(inputs.layers, 'secrets')
       shell: bash
       env:
+        APEGUARD_BIN: ${{ runner.temp }}/apeguard/apeguard
         INSTALL_DIR: ${{ runner.temp }}/apeguard
-      run: ${{ github.action_path }}/scripts/install-gitleaks.sh
+      run: ${{ github.action_path }}/scripts/install-secrets-scanner.sh
 
     - name: Create output directory
       shell: bash
