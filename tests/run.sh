@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests scripts/run.sh and scripts/install-gitleaks.sh with stand-in tools
+# Tests the scripts with stand-in tools
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -90,5 +90,38 @@ out=""
 check [ "$code" -ne 0 ]
 check has "$log" "doesn't match its checksum"
 check [ ! -e "$dir/install/gitleaks" ]
+
+# install <checksum>: installs a made-up ApeGuard that has this checksum in its release
+install() {
+  dir="$(mktemp -d)"
+  mkdir "$dir/bin"
+  cat > "$dir/bin/curl" <<'SH'
+#!/bin/bash
+while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
+case "$out" in
+  *.sha256) echo "$STUB_SHA256  dist/apeguard-some-platform" > "$out" ;;
+  *) printf '#!/bin/sh\necho stand-in\n' > "$out" ;;
+esac
+SH
+  chmod +x "$dir/bin/curl"
+  code=0
+  log="$(PATH="$dir/bin:$PATH" STUB_SHA256="$1" INSTALL_DIR="$dir/install" \
+    GITHUB_PATH="$dir/path" GITHUB_ENV="$dir/env" "$root/scripts/install.sh" 2>&1)" || code=$?
+}
+
+name="ApeGuard with the right checksum is installed"
+sha256() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; }
+right="$(printf '#!/bin/sh\necho stand-in\n' | sha256)"
+install "${right%% *}"
+check [ "$code" -eq 0 ]
+check [ -x "$dir/install/apeguard" ]
+
+name="ApeGuard with a wrong or empty checksum is an error"
+for wrong in 0123 ""; do
+  install "$wrong"
+  check [ "$code" -ne 0 ]
+  check has "$log" "doesn't match its checksum"
+  check [ ! -e "$dir/install/apeguard" ]
+done
 
 exit "$failed"

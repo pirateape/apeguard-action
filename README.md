@@ -17,7 +17,7 @@
 ## Features
 
 - **5 scanner layers** — secrets scanning, static analysis, dependency audit, container scan, web DAST
-- **Zero Trust scorecard** — every finding maps to one of 8 UZTF pillars (0–800 score)
+- **Zero Trust scorecard** — every finding maps to the 12 UZTF pillars (0–1200 score)
 - **SARIF upload** — results appear in GitHub Security tab
 - **Audience reports** — technical, executive, and roadmap formats
 - **Minimal setup** — no configuration files needed for basic usage
@@ -139,7 +139,7 @@ jobs:
       - name: Gate check
         if: failure()
         run: |
-          echo "❌ Security gate failed — score: ${{ steps.scan.outputs.overall-score }}/800"
+          echo "❌ Security gate failed — score: ${{ steps.scan.outputs.overall-score }}/1200"
           echo "   Findings: ${{ steps.scan.outputs.findings-count }}"
           exit 1
 ```
