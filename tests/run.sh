@@ -44,52 +44,58 @@ has() { case "$1" in *"$2"*) ;; *) return 1 ;; esac; }
 # shellcheck disable=SC2329
 lacks() { ! has "$@"; }
 
-run "no Gitleaks is an error" "" 0 secrets never
+run "no secrets scanner is an error" "" 0 secrets never
 check [ "$code" -ne 0 ]
-check has "$log" "::error::The 'secrets' layer needs Gitleaks"
+check has "$log" "::error::The 'secrets' layer needs Betterleaks"
 
-run "a clean scan passes with a score" "gitleaks" 0 secrets high
+run "a clean scan passes with a score" "betterleaks" 0 secrets high
 check [ "$code" -eq 0 ]
 check has "$out" "overall_score=1200"
 check has "$out" "findings_count=1"
 
-run "reports don't hold secrets" "gitleaks" 0 secrets never
+run "Gitleaks for an older ApeGuard is enough" "gitleaks" 0 secrets high
+check [ "$code" -eq 0 ]
+
+run "reports don't hold secrets" "betterleaks" 0 secrets never
 check lacks "$(cat "$dir"/reports/*)" "made-up-secret"
 check python3 -m json.tool "$dir/reports/apeguard-report.json" /dev/null
 check has "$(cat "$dir/reports/apeguard-report.sarif")" '"ruleId": "a"'
 check lacks "$(cat "$dir/reports/apeguard-report.sarif")" "null"
 
-run "fail-on fails the action, after the outputs" "gitleaks" 1 secrets high
+run "fail-on fails the action, after the outputs" "betterleaks" 1 secrets high
 check [ "$code" -eq 1 ]
 check has "$out" "findings_count=1"
 
-run "a missing tool gives a warning and no score" "gitleaks" 0 secrets,sast never
+run "a missing tool gives a warning and no score" "betterleaks" 0 secrets,sast never
 check [ "$code" -eq 0 ]
 check has "$log" "::warning::The 'sast' layer needs semgrep"
 check has "$out" "overall_score=not scored"
 
-run "a missing tool fails a gate" "gitleaks" 0 secrets,sast high
+run "a missing tool fails a gate" "betterleaks" 0 secrets,sast high
 check [ "$code" -eq 2 ]
 
-run "only unknown layers is an error" "gitleaks" 0 nothing never
+run "only unknown layers is an error" "betterleaks" 0 nothing never
 check [ "$code" -ne 0 ]
 
-# A Gitleaks download that was tampered with
-name="a wrong checksum is an error"
-dir="$(mktemp -d)"
-mkdir "$dir/bin"
-cat > "$dir/bin/curl" <<'SH'
+# A scanner download that was tampered with. ApeGuard says which scanner it uses
+for tool in Betterleaks Gitleaks; do
+  name="a wrong checksum of $tool is an error"
+  dir="$(mktemp -d)"
+  mkdir "$dir/bin"
+  cat > "$dir/bin/curl" <<'SH'
 #!/bin/bash
 while [ $# -gt 0 ]; do [ "$1" = -o ] && echo tampered > "$2"; shift; done
 SH
-chmod +x "$dir/bin/curl"
-code=0
-log="$(PATH="$dir/bin:$PATH" INSTALL_DIR="$dir/install" GITHUB_PATH="$dir/path" \
-  "$root/scripts/install-gitleaks.sh" 2>&1)" || code=$?
-out=""
-check [ "$code" -ne 0 ]
-check has "$log" "doesn't match its checksum"
-check [ ! -e "$dir/install/gitleaks" ]
+  printf '#!/bin/sh\necho "  x %s: not found"\n' "$tool" > "$dir/bin/apeguard"
+  chmod +x "$dir/bin/curl" "$dir/bin/apeguard"
+  code=0
+  log="$(PATH="$dir/bin:$PATH" INSTALL_DIR="$dir/install" GITHUB_PATH="$dir/path" \
+    "$root/scripts/install-secrets-scanner.sh" 2>&1)" || code=$?
+  out=""
+  check [ "$code" -ne 0 ]
+  check has "$log" "The $tool download doesn't match its checksum"
+  check [ ! -e "$dir/install" ]
+done
 
 # install <checksum>: installs a made-up ApeGuard that has this checksum in its release
 install() {

@@ -26,15 +26,15 @@ require_tool() { # <layer> <tool>
 }
 
 # Map human-readable layer names to layer numbers
-# 1=secrets(Gitleaks)  2=SAST(Semgrep)  3=SCA(Trivy)  4=container  5=DAST(Nuclei)
+# 1=secrets(Betterleaks, or Gitleaks in 2.2.0 and older)  2=SAST(Semgrep)  3=SCA(Trivy)  4=container  5=DAST(Nuclei)
 LAYER_FLAGS=""
 IFS=',' read -ra LAYER_LIST <<< "$LAYERS"
 for layer in "${LAYER_LIST[@]}"; do
   case "$(echo "$layer" | tr '[:upper:]' '[:lower:]' | xargs)" in
     secrets)
       LAYER_FLAGS="${LAYER_FLAGS},1"
-      if ! command -v gitleaks >/dev/null; then
-        echo "::error::The 'secrets' layer needs Gitleaks, which isn't installed."
+      if ! command -v betterleaks >/dev/null && ! command -v gitleaks >/dev/null; then
+        echo "::error::The 'secrets' layer needs Betterleaks, which isn't installed."
         exit 1
       fi ;;
     sast) LAYER_FLAGS="${LAYER_FLAGS},2"; require_tool sast semgrep ;;

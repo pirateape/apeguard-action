@@ -3,7 +3,7 @@
 [![CI](https://github.com/pirateape/apeguard-action/actions/workflows/ci.yml/badge.svg)](https://github.com/pirateape/apeguard-action/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Layered security scanning in CI/CD** — Gitleaks (secrets), Semgrep (SAST), Trivy (SCA + container), and Nuclei (DAST). Every finding is mapped to the [Unified Zero Trust Framework (UZTF)](https://github.com/pirateape/unified-zero-trust-framework) with quantitative scoring.
+**Layered security scanning in CI/CD** — Betterleaks (secrets), Semgrep (SAST), Trivy (SCA + container), and Nuclei (DAST). Every finding is mapped to the [Unified Zero Trust Framework (UZTF)](https://github.com/pirateape/unified-zero-trust-framework) with quantitative scoring.
 
 ```yaml
 - uses: pirateape/apeguard-action@v1
@@ -54,7 +54,7 @@ jobs:
     scan-path: ./src
 
     # Scanner layers to enable (default: 'secrets,sast,sca')
-    #   secrets    — Gitleaks (hardcoded secrets, credentials)
+    #   secrets    — Betterleaks (hardcoded secrets, credentials)
     #   sast       — Semgrep (code vulnerabilities, injections)
     #   sca        — Trivy (dependency vulnerabilities, CVEs)
     #   container  — Trivy container (Docker image vulnerabilities)
@@ -95,7 +95,7 @@ jobs:
 
 | Layer | Needs | Installed by this action |
 |-------|-------|--------------------------|
-| `secrets` | Gitleaks | Yes, a fixed version with a verified checksum. The action fails if it can't be installed |
+| `secrets` | Betterleaks, or Gitleaks for ApeGuard 2.2.0 and older | Yes, a fixed version with a verified checksum. The action fails if it can't be installed |
 | `sast` | Semgrep | No |
 | `sca`, `container` | Trivy | No |
 | `dast` | Nuclei | No |
