@@ -1,7 +1,7 @@
 # ApeGuard GitHub Action
 # Reference: https://github.com/pirateape/ape-guard
 name: 'ApeGuard Security Scan'
-description: 'Layered security scanning with Zero Trust scoring — Gitleaks, Semgrep, Trivy, Nuclei. Maps every finding to the 8-pillar Unified Zero Trust Framework (UZTF).'
+description: 'Layered security scanning with Zero Trust scoring — Gitleaks, Semgrep, Trivy, Nuclei. Maps every finding to the 12-pillar Unified Zero Trust Framework (UZTF).'
 author: 'pirateape'
 
 branding:
@@ -40,7 +40,7 @@ inputs:
 
 outputs:
   overall-score:
-    description: 'Overall UZTF score (0–800)'
+    description: 'Overall UZTF score (0–1200)'
     value: ${{ steps.run-scan.outputs.overall_score }}
   findings-count:
     description: 'Total number of findings detected'
