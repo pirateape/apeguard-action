@@ -154,4 +154,4 @@ jobs:
 
 ## License
 
-Elastic License 2.0 — see [LICENSE](./LICENSE).
+MIT, see [LICENSE](./LICENSE). The ApeGuard scanner that this action installs has its own license, the [Elastic License 2.0](https://github.com/pirateape/ape-guard/blob/main/LICENSE).
