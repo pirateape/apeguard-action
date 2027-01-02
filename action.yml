@@ -33,6 +33,10 @@ inputs:
     description: 'Fail workflow on findings at this severity or above (never, high, critical)'
     required: false
     default: 'never'
+  baseline:
+    description: 'An earlier apeguard-report.json: only findings that it does not have count for fail-on. Needs ApeGuard 2.3.0 or later'
+    required: false
+    default: ''
   artifact-name:
     description: 'Name of the workflow artifact with the reports. Must be unique when a workflow uses this action more than once'
     required: false
@@ -81,6 +85,7 @@ runs:
         LAYERS: ${{ inputs.layers }}
         FORMAT: ${{ inputs.format }}
         FAIL_ON: ${{ inputs.fail-on }}
+        BASELINE: ${{ inputs.baseline }}
         OUTPUT_DIR: ${{ runner.temp }}/apeguard-reports
         RUNNER_OS: ${{ runner.os }}
       run: ${{ github.action_path }}/scripts/run.sh
