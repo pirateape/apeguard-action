@@ -79,7 +79,50 @@ jobs:
     #   high     — fail on high or critical findings
     #   critical — fail only on critical findings
     fail-on: high
+
+    # Only fail on findings that this report doesn't have (default: none).
+    # See "Fail only on new findings"
+    baseline: baseline/apeguard-report.json
 ```
+
+### Fail only on new findings
+
+Scan the main branch first, and use its report as the baseline for the pull request. This needs ApeGuard 2.3.0 or later.
+
+```yaml
+on: pull_request
+
+jobs:
+  new-findings:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: before
+      - uses: actions/checkout@v4
+        with:
+          path: after
+
+      - uses: pirateape/apeguard-action@v1
+        with:
+          scan-path: before
+          layers: secrets
+          format: json
+          artifact-name: apeguard-before
+
+      - uses: pirateape/apeguard-action@v1
+        with:
+          scan-path: after
+          layers: secrets # the same as above
+          format: json
+          fail-on: high
+          baseline: ${{ runner.temp }}/apeguard-reports/apeguard-report.json
+```
+
+The reports still have all findings. Don't take the baseline from the pull request itself: then it could hide its own findings.
 
 ### Fail-on example
 

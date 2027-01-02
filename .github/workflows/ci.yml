@@ -94,6 +94,16 @@ jobs:
           fi
           echo "✅ Found, failed and not shown"
 
+      - name: Scan it with its own report as the baseline
+        uses: ./
+        with:
+          scan-path: ${{ runner.temp }}/leak
+          layers: secrets
+          format: json
+          fail-on: high
+          baseline: ${{ runner.temp }}/apeguard-reports/apeguard-report.json
+          artifact-name: apeguard-baseline-${{ matrix.os }}
+
   test-scripts:
     runs-on: ubuntu-latest
     steps:

@@ -5,10 +5,12 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 failed=0
 
-# run <description> <tools> <scan exit code> <layers> <fail-on>: sets $code, $log and $out
+# run <description> <tools> <scan exit code> <layers> <fail-on> [<baseline>]: sets $code, $log
+# and $out. The reports folder already has a report of an earlier step.
 run() {
   dir="$(mktemp -d)"
-  mkdir "$dir/bin"
+  mkdir "$dir/bin" "$dir/reports"
+  echo earlier > "$dir/reports/apeguard-report.json"
   for tool in $2; do
     printf '#!/bin/sh\n' > "$dir/bin/$tool"
     chmod +x "$dir/bin/$tool"
@@ -16,7 +18,12 @@ run() {
   # Writes the reports of ApeGuard 1.0.0, with the start of a secret
   cat > "$dir/bin/apeguard" <<'SH'
 #!/bin/bash
-while [ $# -gt 0 ]; do [ "$1" = --output-dir ] && out="$2"; shift; done
+while [ $# -gt 0 ]; do
+  [ "$1" = --output-dir ] && out="$2"
+  [ "$1" = --baseline ] && echo "baseline: $(cat "$2")"
+  shift
+done
+[ "$STUB_EXIT" = 3 ] && exit 3
 fix='Check git history: `git log --all -p -S \"made-up-secret\"`'
 echo "{\"scorecard\":{\"overall_score\":1200},\"findings\":[{\"remediation\":\"$fix\"}]}" > "$out/apeguard-report.json"
 echo "$fix" > "$out/technical-report.md"
@@ -27,6 +34,7 @@ SH
   chmod +x "$dir/bin/apeguard"
   code=0
   PATH="$dir/bin:/usr/bin:/bin" STUB_EXIT="$3" LAYERS="$4" FAIL_ON="$5" FORMAT=sarif \
+    BASELINE="${6:+$dir/$6}" \
     APEGUARD_BIN=apeguard OUTPUT_DIR="$dir/reports" GITHUB_OUTPUT="$dir/out" \
     "$root/scripts/run.sh" > "$dir/log" 2>&1 || code=$?
   log="$(cat "$dir/log")"
@@ -73,6 +81,22 @@ check has "$out" "overall_score=not scored"
 
 run "a missing tool fails a gate" "betterleaks" 0 secrets,sast high
 check [ "$code" -eq 2 ]
+
+run "a report of an earlier step isn't used when the scan fails" "betterleaks" 3 secrets high
+check [ "$code" -ne 0 ]
+check has "$log" "ApeGuard wrote no report"
+
+run "the report of an earlier step can be the baseline" "betterleaks" 0 secrets high reports/apeguard-report.json
+check [ "$code" -eq 0 ]
+check has "$log" "baseline: earlier"
+
+run "a baseline that isn't there is an error" "betterleaks" 0 secrets high nowhere.json
+check [ "$code" -ne 0 ]
+check has "$log" "::error::There is no baseline"
+
+run "a baseline without fail-on is an error" "betterleaks" 0 secrets never reports/apeguard-report.json
+check [ "$code" -ne 0 ]
+check has "$log" "::error::'baseline' has no effect without 'fail-on'"
 
 run "only unknown layers is an error" "betterleaks" 0 nothing never
 check [ "$code" -ne 0 ]

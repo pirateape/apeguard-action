@@ -8,6 +8,7 @@ SCAN_PATH="${SCAN_PATH:-.}"
 LAYERS="${LAYERS:-secrets,sast,sca}"
 FORMAT="${FORMAT:-sarif}"
 FAIL_ON="${FAIL_ON:-never}"
+BASELINE="${BASELINE:-}"
 OUTPUT_DIR="${OUTPUT_DIR:-$RUNNER_TEMP/apeguard-reports}"
 
 echo "::group::🔍 Running ApeGuard scan"
@@ -59,8 +60,24 @@ case "$FAIL_ON" in
   critical) FAIL_ARGS=(--fail-on critical) ;;
 esac
 
-# Run the scan
+# The baseline can be the report of an earlier step, in the folder that is emptied below
+if [ -n "$BASELINE" ]; then
+  if [ "$FAIL_ON" = never ]; then
+    echo "::error::'baseline' has no effect without 'fail-on'."
+    exit 1
+  fi
+  if [ ! -f "$BASELINE" ]; then
+    echo "::error::There is no baseline '${BASELINE}'."
+    exit 1
+  fi
+  BASELINE_COPY="$(mktemp)"
+  cp "$BASELINE" "$BASELINE_COPY"
+  FAIL_ARGS+=(--baseline "$BASELINE_COPY")
+fi
+
+# Run the scan. Reports of an earlier step would look like the result of this one
 mkdir -p "$OUTPUT_DIR"
+rm -f "$OUTPUT_DIR"/apeguard-report.* "$OUTPUT_DIR"/*-report.md
 
 # Determine report filename
 case "$FORMAT" in
