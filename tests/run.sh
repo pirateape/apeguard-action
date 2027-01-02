@@ -9,7 +9,7 @@ failed=0
 # and $out. The reports folder already has a report of an earlier step.
 run() {
   dir="$(mktemp -d)"
-  mkdir "$dir/bin" "$dir/reports"
+  mkdir "$dir/bin" "$dir/reports" "$dir/tmp"
   echo earlier > "$dir/reports/apeguard-report.json"
   for tool in $2; do
     printf '#!/bin/sh\n' > "$dir/bin/$tool"
@@ -34,7 +34,7 @@ SH
   chmod +x "$dir/bin/apeguard"
   code=0
   PATH="$dir/bin:/usr/bin:/bin" STUB_EXIT="$3" LAYERS="$4" FAIL_ON="$5" FORMAT=sarif \
-    BASELINE="${6:+$dir/$6}" \
+    BASELINE="${6:+$dir/$6}" TMPDIR="$dir/tmp" \
     APEGUARD_BIN=apeguard OUTPUT_DIR="$dir/reports" GITHUB_OUTPUT="$dir/out" \
     "$root/scripts/run.sh" > "$dir/log" 2>&1 || code=$?
   log="$(cat "$dir/log")"
@@ -89,6 +89,7 @@ check has "$log" "ApeGuard wrote no report"
 run "the report of an earlier step can be the baseline" "betterleaks" 0 secrets high reports/apeguard-report.json
 check [ "$code" -eq 0 ]
 check has "$log" "baseline: earlier"
+check [ -z "$(ls "$dir/tmp")" ]
 
 run "a baseline that isn't there is an error" "betterleaks" 0 secrets high nowhere.json
 check [ "$code" -ne 0 ]
@@ -97,6 +98,10 @@ check has "$log" "::error::There is no baseline"
 run "a baseline without fail-on is an error" "betterleaks" 0 secrets never reports/apeguard-report.json
 check [ "$code" -ne 0 ]
 check has "$log" "::error::'baseline' has no effect without 'fail-on'"
+
+run "a fail-on that doesn't exist is an error" "betterleaks" 0 secrets hihg
+check [ "$code" -ne 0 ]
+check has "$log" "::error::'fail-on' is 'hihg'"
 
 run "only unknown layers is an error" "betterleaks" 0 nothing never
 check [ "$code" -ne 0 ]

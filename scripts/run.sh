@@ -58,6 +58,10 @@ FAIL_ARGS=()
 case "$FAIL_ON" in
   high)     FAIL_ARGS=(--fail-on high) ;;
   critical) FAIL_ARGS=(--fail-on critical) ;;
+  never) ;;
+  *)
+    echo "::error::'fail-on' is '${FAIL_ON}', but it can only be never, high or critical."
+    exit 1 ;;
 esac
 
 # The baseline can be the report of an earlier step, in the folder that is emptied below
@@ -71,6 +75,7 @@ if [ -n "$BASELINE" ]; then
     exit 1
   fi
   BASELINE_COPY="$(mktemp)"
+  trap 'rm -f "$BASELINE_COPY"' EXIT
   cp "$BASELINE" "$BASELINE_COPY"
   FAIL_ARGS+=(--baseline "$BASELINE_COPY")
 fi

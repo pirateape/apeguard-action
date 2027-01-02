@@ -143,7 +143,7 @@ The reports still have all findings. Don't take the baseline from the pull reque
 | `sca`, `container` | Trivy | No |
 | `dast` | Nuclei | No |
 
-Install the other tools in an earlier step. A layer without its tool isn't checked: the action shows a warning and gives no score, and it fails when `fail-on` is set.
+Install the other tools in an earlier step. A layer without its tool isn't checked: the action shows a warning and gives no score, and it fails when `fail-on` is set. A value of `fail-on` that doesn't exist is an error.
 
 Reports never contain the secrets that were found, only their kind, file and line.
 
